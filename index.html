@@ -76,7 +76,7 @@ const dec=x=>x.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDi
 const cmp=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
 let tab='equipo';
 const F={}; // filtros por pestaña
-const st=()=>F[tab]||(F[tab]={sel:{},from:'',to:'',open:new Set(),int:new Set(['Goles']),sort:{},q:'',riv:'La Barranca'});
+const st=()=>F[tab]||(F[tab]={sel:{},from:'',to:'',open:new Set(),int:'Goles',sort:{},q:'',riv:'La Barranca'});
 const DIMS={t:'Torneo',c:'Categoría',r:'Rival',ff:'Fecha fixture',h:'Horario',k:'Cancha'};
 const pass=(m,s,j)=>(!s.from||m.d>=s.from)&&(!s.to||m.d<=s.to)&&Object.entries(s.sel).every(([k,v])=>!v.size||v.has(String(k==='j'?j:m[k])));
 
@@ -111,9 +111,9 @@ function equipo(s){
  <div class="card"><h2>Por año, torneo, categoría y fecha</h2>${table('<th>Año / detalle</th>'+COLS.map(c=>`<th>${c[1]}</th>`).join(''),rows+`<tr class="tot"><td>Total</td>${val(ms).html}</tr>`)}</div>`}
 
 function players(s,byRival){
- const ev=E.filter(e=>s.int.has(e.i)&&pass(e.m,s,e.j));
+ const ev=E.filter(e=>e.i===s.int&&pass(e.m,s,e.j));
  const sum=v=>v.reduce((a,e)=>a+e.n,0),total=sum(ev);
- const chips=`<div class="chips" role="group" aria-label="Intervención">${['Goles','Amarillas','Azules','Rojas',...D.t.filter(x=>!['Goles','Amarillas','Azules','Rojas'].includes(x))].map(i=>`<button data-int="${i}" aria-pressed="${s.int.has(i)}">${i}</button>`).join('')}</div>`;
+ const chips=`<div class="chips" role="group" aria-label="Métrica (una a la vez)">${['Goles','Amarillas','Azules','Rojas',...D.t.filter(x=>!['Goles','Amarillas','Azules','Rojas'].includes(x))].map(i=>`<button data-int="${i}" aria-pressed="${s.int===i}">${i}</button>`).join('')}</div>`;
  const g=new Map();ev.forEach(e=>g.set(e.j,(g.get(e.j)||0)+e.n));
  const rank=[...g].sort((a,b)=>b[1]-a[1]||cmp(a[0],b[0]));
  const top=rank.slice(0,12);if(rank.length>12)top.push([`Otros (${rank.length-12})`,rank.slice(12).reduce((a,r)=>a+r[1],0)]);
@@ -121,7 +121,7 @@ function players(s,byRival){
  const val=v=>{const n=sum(v);return {n,html:`<td>${n}</td>`}};
  const rows=ev.length?tree(ev,lv,val,'',0,s,[]).join(''):'';
  const tbl=`<div class="card"><h2>${byRival?'Jugador → rival → año':'Jugador → año → torneo'}</h2>${table('<th>Jugador / detalle</th><th>Cantidad</th>',rows+`<tr class="tot"><td>Total</td><td>${total}</td></tr>`)}</div>`;
- const ch=byRival?'':`<div class="card"><h2>Reparto por jugador</h2>${total?hbars(top,total):'Sin datos para estos filtros.'}</div>`;
+ const ch=byRival?'':`<div class="card"><h2>${s.int} por jugador</h2>${total?hbars(top,total):'Sin datos para estos filtros.'}</div>`;
  return chips+ch+tbl}
 
 function sortable(s,cols,rows,def){
@@ -164,7 +164,7 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const s=st(),d=b.dataset;
  if(d.tab){go(d.tab);try{history.replaceState(null,'','#'+d.tab)}catch(e){}}
  else if(d.open){s.open.has(d.open)?s.open.delete(d.open):s.open.add(d.open);view()}
- else if(d.int){s.int.has(d.int)?s.int.delete(d.int):s.int.add(d.int);view()}
+ else if(d.int){s.int=d.int;view()}
  else if(d.sort){const k=+d.sort;s.sort={k,dir:s.sort.k===k?-s.sort.dir:k?-1:1};view()}
  else if(b.id==='clear'){s.sel={};s.from=s.to='';filters();view()}});
 document.addEventListener('change',ev=>{
